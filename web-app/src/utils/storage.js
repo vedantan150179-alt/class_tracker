@@ -106,15 +106,39 @@ export function parseStudentsExcel(arrayBuffer) {
   return students;
 }
 
-export function generateTemplateExcel() {
+function writeClassListWorkbook(rows, filename) {
   const wsData = [
     ['S.No', 'Roll Number', 'Name', 'SBU Admission Number', 'Phone'],
-    ['1', '101', 'Sample Student', 'SBU2024001', '+91 99999 99999']
+    ...rows
   ];
   const ws = XLSX.utils.aoa_to_sheet(wsData);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Class List');
-  XLSX.writeFile(wb, 'class_list_template.xlsx');
+  XLSX.writeFile(wb, filename);
+}
+
+export function generateTemplateExcel() {
+  writeClassListWorkbook(
+    [['1', '101', 'Sample Student', 'SBU2024001', '+91 99999 99999']],
+    'class_list_template.xlsx'
+  );
+}
+
+export function exportStudentsToExcel(className, students) {
+  if (!students || students.length === 0) {
+    throw new Error('No students available to export for this class.');
+  }
+  const rows = students.map((s, idx) => [
+    s.serialNumber || String(idx + 1),
+    s.rollNumber || '',
+    s.name || '',
+    s.admissionNumber || '',
+    s.phoneNumber || ''
+  ]);
+  const safeName = (className || 'class')
+    .replace(/[^a-zA-Z0-9_-]+/g, '_')
+    .replace(/^_+|_+$/g, '') || 'class';
+  writeClassListWorkbook(rows, `${safeName}_student_list.xlsx`);
 }
 
 export function exportGroupsToExcel(groupSet) {

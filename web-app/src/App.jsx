@@ -33,6 +33,7 @@ import {
   saveClasses,
   parseStudentsExcel, 
   generateTemplateExcel,
+  exportStudentsToExcel,
   getStoredScheduleDocuments,
   addScheduleDocument,
   deleteScheduleDocument,
@@ -291,6 +292,22 @@ export default function App() {
       )}
     </div>
   );
+}
+
+/**
+ * Exports the active class's student roster to an Excel (.xlsx) file with user feedback.
+ */
+function downloadClassStudentList(className, students, showToast) {
+  if (!students || students.length === 0) {
+    alert(`No students in "${className}" to download.`);
+    return;
+  }
+  try {
+    exportStudentsToExcel(className, students);
+    showToast(`Downloaded student list for ${className}`);
+  } catch (err) {
+    alert('Failed to export student list: ' + err.message);
+  }
 }
 
 /* ========================================================
@@ -984,18 +1001,29 @@ function StudentContactsScreen({ classes, selectedClass, setSelectedClass, stude
       <div className="app-content">
         <div style={{ marginBottom: 12 }}>
           <label className="input-label">Select Class</label>
-          <select
-            className="text-input"
-            value={selectedClass}
-            onChange={(e) => setSelectedClass(e.target.value)}
-            style={{ fontWeight: 600, color: 'var(--primary)' }}
-          >
-            {classNames.map((name) => (
-              <option key={name} value={name}>
-                {name} ({classes[name].length} students)
-              </option>
-            ))}
-          </select>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <select
+              className="text-input"
+              value={selectedClass}
+              onChange={(e) => setSelectedClass(e.target.value)}
+              style={{ fontWeight: 600, color: 'var(--primary)', flex: 1 }}
+            >
+              {classNames.map((name) => (
+                <option key={name} value={name}>
+                  {name} ({classes[name].length} students)
+                </option>
+              ))}
+            </select>
+            <button
+              className="btn btn-outline"
+              style={{ padding: '11px 14px', whiteSpace: 'nowrap' }}
+              onClick={() => downloadClassStudentList(selectedClass, students, showToast)}
+              disabled={!students || students.length === 0}
+              title="Download student list (.xlsx)"
+            >
+              <FileDown size={16} /> Export List
+            </button>
+          </div>
         </div>
 
         <div className="search-box">
@@ -1962,6 +1990,24 @@ function UpdateFilesScreen({ classes, setClasses, selectedClass, setSelectedClas
             <ChevronRight size={18} color="var(--text-muted)" />
             <input type="file" accept=".xlsx, .xls" style={{ display: 'none' }} onChange={handleExcelUpload} />
           </label>
+
+          {/* Student List Excel Download */}
+          <div
+            className="card"
+            style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 16 }}
+            onClick={() => downloadClassStudentList(selectedClass, classes[selectedClass] || [], showToast)}
+          >
+            <div className="home-tile-icon" style={{ background: 'var(--primary-light)', color: 'var(--primary)' }}>
+              <Download size={28} />
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontWeight: 600, fontSize: '1rem' }}>Download Student List for {selectedClass} (.xlsx)</div>
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                Export current roster ({classes[selectedClass]?.length || 0} students) to Excel
+              </div>
+            </div>
+            <ChevronRight size={18} color="var(--text-muted)" />
+          </div>
 
           {/* MULTI-SCHEDULE PDF REPOSITORY FOR THIS CLASS */}
           <div className="card" style={{ padding: 16 }}>
